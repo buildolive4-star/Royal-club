@@ -1531,4 +1531,79 @@ private data class TripleRankSpec(
     val glowColor: Color
 )
 
+/** 3D Animated Ornate Royal Vibe Profile Frame wrapping User Avatar / Gallery Photo */
+@Composable
+fun RoyalProfileFrameAvatar(
+    @DrawableRes avatarRes: Int,
+    customPhotoUri: String? = null,
+    frameWidth: Dp = 150.dp,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "Profile Avatar"
+) {
+    val frameHeight = frameWidth * (560f / 528f)
+    val avatarSize = frameHeight * (244f / 560f)
+
+    val infinite = rememberInfiniteTransition(label = "profile_frame_3d")
+    val pulse by infinite.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "pulse"
+    )
+    val tiltY by infinite.animateFloat(
+        initialValue = -5f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "tilt"
+    )
+    val density = LocalDensity.current.density
+
+    Box(
+        modifier = modifier
+            .size(width = frameWidth, height = frameHeight)
+            .graphicsLayer {
+                rotationY = tiltY
+                cameraDistance = 18f * density
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0x99FFD36A), Color(0x55FF4FAD), Color.Transparent)
+                ),
+                radius = (size.maxDimension * 0.50f) * pulse
+            )
+        }
+
+        val avatarMod = Modifier
+            .align(androidx.compose.ui.BiasAlignment(0f, -0.272f))
+            .size(avatarSize)
+            .clip(CircleShape)
+        if (!customPhotoUri.isNullOrBlank()) {
+            AsyncImage(
+                model = Uri.parse(customPhotoUri),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = avatarMod
+            )
+        } else {
+            Image(
+                painter = painterResource(avatarRes),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = avatarMod
+            )
+        }
+
+        Image(
+            painter = painterResource(R.drawable.frame_profile_royal),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+
 

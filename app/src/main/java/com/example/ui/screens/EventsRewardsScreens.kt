@@ -1,10 +1,9 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,14 +13,18 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -30,14 +33,23 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.RoyalVibeSeedData
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.viewmodel.RoyalVibeUiState
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** Screen 17 / 28: Events */
@@ -78,6 +90,7 @@ fun EventsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .royalNeonGlow(NeonPink, RoyalPurple, cornerRadius = 22.dp, intensity = 0.8f)
                             .clip(RoundedCornerShape(22.dp))
                             .background(PurpleNeonBrush)
                             .border(1.5.dp, GoldBorderBrush, RoundedCornerShape(22.dp))
@@ -110,17 +123,13 @@ fun EventsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("All", "Daily", "Weekly", "Special").forEach { t ->
                             val selected = tab == t
-                            Surface(
+                            Royal3DPillButton(
+                                text = t,
+                                goldStyle = selected,
+                                fontSizeSp = 12,
                                 onClick = { tab = t },
-                                shape = RoundedCornerShape(18.dp),
-                                color = if (selected) RoyalPurple else GlassSurface,
-                                border = BorderStroke(1.dp, if (selected) LuxuryGold else GlassBorderPurple),
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
-                                    Text(t, color = Color.White, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
-                                }
-                            }
+                            )
                         }
                     }
                 }
@@ -156,15 +165,12 @@ fun EventsScreen(
                             if (task.isClaimed) {
                                 Icon(Icons.Rounded.CheckCircle, contentDescription = "Claimed", tint = EmeraldOnline, modifier = Modifier.size(28.dp))
                             } else {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(PurpleNeonBrush)
-                                        .clickable { onClaimTask(task.id) }
-                                        .padding(horizontal = 16.dp, vertical = 7.dp)
-                                ) {
-                                    Text("Go", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                }
+                                Royal3DPillButton(
+                                    text = "Go",
+                                    goldStyle = false,
+                                    fontSizeSp = 12,
+                                    onClick = { onClaimTask(task.id) }
+                                )
                             }
                         }
                     }
@@ -175,6 +181,7 @@ fun EventsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .royalNeonGlow(LuxuryGold, NeonPink, cornerRadius = 20.dp, intensity = 0.9f)
                             .clip(RoundedCornerShape(20.dp))
                             .background(Brush.horizontalGradient(listOf(Color(0xFF8325D9), Color(0xFFFF3877))))
                             .border(1.5.dp, GoldBorderBrush, RoundedCornerShape(20.dp))
@@ -187,10 +194,14 @@ fun EventsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Lucky Wheel", style = MaterialTheme.typography.titleLarge.copy(color = LuxuryGold))
-                                Text("Win Big Rewards & Jackpots!", color = Color.White, fontSize = 13.sp)
+                                Text("\uD83C\uDFAE Lucky Wheel Game", style = MaterialTheme.typography.titleLarge.copy(color = LuxuryGold))
+                                Text("Spin & Win Exciting Rewards!", color = Color.White, fontSize = 13.sp)
                             }
-                            Text("\uD83C\uDFA1", fontSize = 38.sp)
+                            Image(
+                                painter = painterResource(R.drawable.sticker_lucky_wheel),
+                                contentDescription = "Lucky Wheel Game",
+                                modifier = Modifier.size(56.dp)
+                            )
                         }
                     }
                 }
@@ -199,7 +210,15 @@ fun EventsScreen(
     }
 }
 
-/** Screen 18 / 29: Lucky Wheel */
+private data class WheelSlice(
+    val title: String,
+    val shortLabel: String,
+    val emoji: String,
+    val coins: Long,
+    val sliceColor: Color
+)
+
+/** Screen 18 / 29: Lucky Wheel Game (1st Stage Background + Interactive 3D Spin Wheel + 2nd Bottom Sticker) */
 @Composable
 fun LuckyWheelScreen(
     state: RoyalVibeUiState,
@@ -207,188 +226,488 @@ fun LuckyWheelScreen(
     onSpinComplete: (String, Long) -> Unit,
     onOpenEvents: () -> Unit
 ) {
-    val prizes = remember {
+    val slices = remember {
         listOf(
-            "1,000 Coins" to 1000L,
-            "Rose x5" to 50L,
-            "500 Coins" to 500L,
-            "Diamond Ring" to 500L,
-            "250 Coins" to 250L,
-            "Sports Car" to 1000L,
-            "100 Coins" to 100L,
-            "Royal Jackpot" to 2500L
+            WheelSlice("500 Coins", "500", "\uD83E\uDE99", 500L, Color(0xFFD81B43)),
+            WheelSlice("Free Gift", "Gift", "\uD83C\uDF81", 150L, Color(0xFF7B2FF7)),
+            WheelSlice("VIP Pass", "VIP", "\uD83D\uDC51", 500L, Color(0xFFE09F1F)),
+            WheelSlice("100 Coins", "100", "\u2B50", 100L, Color(0xFF531AB8)),
+            WheelSlice("250 Coins", "250", "\uD83D\uDC8E", 250L, Color(0xFF0A84E3)),
+            WheelSlice("Mega 2,500", "2.5K", "\uD83C\uDFC6", 2500L, Color(0xFF10A36C)),
+            WheelSlice("Rose x5", "Rose", "\uD83C\uDF39", 80L, Color(0xFFE02B8A)),
+            WheelSlice("1,000 Coins", "1,000", "\uD83D\uDCB0", 1000L, Color(0xFFD96414))
         )
     }
 
     var targetRotation by remember { mutableFloatStateOf(0f) }
     var isSpinning by remember { mutableStateOf(false) }
     var pendingPrizeIndex by remember { mutableIntStateOf(0) }
+    var wonSliceDialog by remember { mutableStateOf<WheelSlice?>(null) }
+    var insufficientAlert by remember { mutableStateOf(false) }
+
+    val canPaidSpin = state.luckyWheelChances > 0 || state.wallet.totalCoins >= 100L
 
     val animatedRotation by animateFloatAsState(
         targetValue = targetRotation,
-        animationSpec = tween(durationMillis = 2600, easing = CubicBezierEasing(0.15f, 0.85f, 0.25f, 1f)),
+        animationSpec = tween(durationMillis = 3200, easing = CubicBezierEasing(0.12f, 0.88f, 0.22f, 1f)),
         finishedListener = {
             if (isSpinning) {
                 isSpinning = false
-                val (label, coins) = prizes[pendingPrizeIndex]
-                onSpinComplete(label, coins)
+                val won = slices[pendingPrizeIndex]
+                wonSliceDialog = won
+                onSpinComplete(won.title, won.coins)
             }
         },
         label = "wheel_spin"
     )
 
-    RoyalBackground(showPalaceGlow = true) {
+    val infinite = rememberInfiniteTransition(label = "wheel_glow_anim")
+    val bulbPhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 2f,
+        animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing)),
+        label = "bulbs"
+    )
+    val stickerFloat by infinite.animateFloat(
+        initialValue = -4f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "sticker_float"
+    )
+    val stickerTilt by infinite.animateFloat(
+        initialValue = -4f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "sticker_tilt"
+    )
+    val density = LocalDensity.current.density
+
+    fun startSpin() {
+        if (isSpinning) return
+        if (!canPaidSpin) {
+            insufficientAlert = true
+            return
+        }
+        val nextIdx = Random.nextInt(slices.size)
+        pendingPrizeIndex = nextIdx
+        isSpinning = true
+        // Slice center in Canvas coords is (nextIdx * 45 - 67.5); align it cleanly to top pointer (-90 deg)
+        val desiredAngleMod = (360f - (nextIdx * 45f + 22.5f)) % 360f
+        val currentMod = ((targetRotation % 360f) + 360f) % 360f
+        var delta = desiredAngleMod - currentMod
+        if (delta <= 0f) delta += 360f
+        targetRotation += (360f * 6f) + delta
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BgMidnight)
+    ) {
+        // 1st Uploaded Background Image (Royal Stage + Curtains + Crown + Coins + Gift Boxes + Podium)
+        Image(
+            painter = painterResource(R.drawable.bg_lucky_wheel_stage),
+            contentDescription = "Lucky Wheel Royal Stage",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        // Subtle vignette to keep wheel & top controls crisp
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x990A041C), Color(0x3D12062E), Color(0x5512062E), Color(0x990A041C))
+                    )
+                )
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .navigationBarsPadding(),
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            RoyalTopBar(
-                title = "Lucky Wheel",
-                onBack = onBack,
-                rightText = "\uD83E\uDE99 %,d".format(state.wallet.totalCoins),
-                onRightClick = {}
-            )
+            // Top Bar: 3D Back | "Lucky Wheel" Pill | 3D Coin Balance
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .royalNeonGlow(NeonPink, RoyalPurple, cornerRadius = 22.dp, intensity = 0.9f)
+                        .clip(CircleShape)
+                        .background(Brush.verticalGradient(listOf(Color(0xFF5A25C2), Color(0xFF1F0A4A))))
+                        .border(1.3.dp, GoldBorderBrush, CircleShape)
+                        .clickable(onClick = onBack)
+                        .testTag("lucky_wheel_back"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
+                }
 
-            Text(
-                text = "Try Your Luck & Win Amazing Rewards!",
-                color = LuxuryGold,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp)
-            )
-            Spacer(Modifier.height(16.dp))
+                Box(
+                    modifier = Modifier
+                        .royalNeonGlow(LuxuryGold, NeonPink, cornerRadius = 20.dp, intensity = 0.85f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xDD3D1682), Color(0xEE180838))))
+                        .border(1.4.dp, GoldBorderBrush, RoundedCornerShape(20.dp))
+                        .padding(horizontal = 18.dp, vertical = 7.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "\uD83C\uDFAE Lucky Wheel",
+                        color = LuxuryGold,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp
+                    )
+                }
 
-            // Pointer Triangle
-            Canvas(modifier = Modifier.size(28.dp, 22.dp)) {
-                val path = Path().apply {
+                Box(
+                    modifier = Modifier
+                        .royalNeonGlow(LuxuryGold, Color(0xFFFF9800), cornerRadius = 18.dp, intensity = 0.85f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xCC1B0B3D))
+                        .border(1.2.dp, GoldBorderBrush, RoundedCornerShape(18.dp))
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "\uD83E\uDE99 %,d".format(state.wallet.totalCoins),
+                        color = LuxuryGold,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            // Free Chances / Spin Cost Banner
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .royalNeonGlow(RoyalPurple, NeonPink, cornerRadius = 16.dp, intensity = 0.7f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xBB190A3B))
+                        .border(1.dp, GoldBorderBrush, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 14.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = if (state.luckyWheelChances > 0)
+                            "\uD83C\uDF81 Free Spins Left: ${state.luckyWheelChances}"
+                        else "\uD83E\uDE99 100 Coins / Spin",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
+                if (state.lastWheelPrize != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xAA0A3B28))
+                            .border(1.dp, EmeraldOnline, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = "\u2728 Won: ${state.lastWheelPrize}",
+                            color = EmeraldOnline,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Top Pointer Triangle Arrow (gold + ruby jewel)
+            Canvas(
+                modifier = Modifier
+                    .size(34.dp, 26.dp)
+                    .rotate(if (isSpinning) ((bulbPhase - 1f) * 8f) else 0f)
+            ) {
+                val outer = Path().apply {
                     moveTo(size.width / 2f, size.height)
                     lineTo(0f, 0f)
                     lineTo(size.width, 0f)
                     close()
                 }
-                drawPath(path, LuxuryGold)
+                drawPath(outer, LuxuryGold)
+                val inner = Path().apply {
+                    moveTo(size.width / 2f, size.height - 5.dp.toPx())
+                    lineTo(6.dp.toPx(), 3.dp.toPx())
+                    lineTo(size.width - 6.dp.toPx(), 3.dp.toPx())
+                    close()
+                }
+                drawPath(inner, NeonPink)
             }
 
-            // 8-Segment Spinning Wheel
+            // 8-Segment 3D Glowing Interactive Spinning Wheel with 16 Chasing Rim Bulbs
             Box(
-                modifier = Modifier.size(292.dp),
+                modifier = Modifier
+                    .size(288.dp)
+                    .royalNeonGlow(LuxuryGold, NeonPink, cornerRadius = 144.dp, intensity = 1.05f),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .rotate(animatedRotation)
-                ) {
-                    val segColors = listOf(
-                        Color(0xFF7038DB), Color(0xFFB88632),
-                        Color(0xFFD92B8A), Color(0xFF4B1FA3),
-                        Color(0xFF9C42F5), Color(0xFFD99326),
-                        Color(0xFFE03E9E), Color(0xFF5D2BB8)
+                // Static outer golden bezel + chasing neon lights
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val outerRadius = size.minDimension / 2f
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(Color(0x99FFD36A), Color(0x44FF4FAD), Color.Transparent)),
+                        radius = outerRadius
                     )
-                    val sweep = 360f / prizes.size
-                    prizes.forEachIndexed { idx, _ ->
-                        drawArc(
-                            color = segColors[idx % segColors.size],
-                            startAngle = idx * sweep - 90f,
-                            sweepAngle = sweep,
-                            useCenter = true,
-                            topLeft = Offset.Zero,
-                            size = Size(size.width, size.height)
-                        )
-                        drawArc(
-                            color = LuxuryGold,
-                            startAngle = idx * sweep - 90f,
-                            sweepAngle = sweep,
-                            useCenter = true,
-                            style = Stroke(width = 3.dp.toPx())
+                    drawCircle(
+                        brush = Brush.sweepGradient(listOf(Color(0xFFFFF3B0), LuxuryGold, Color(0xFFD98700), LuxuryGold, Color(0xFFFFF3B0))),
+                        radius = outerRadius - 6.dp.toPx(),
+                        style = Stroke(width = 14.dp.toPx())
+                    )
+                    val bulbRingR = outerRadius - 6.dp.toPx()
+                    val onOdd = bulbPhase.toInt() % 2 == 0
+                    for (i in 0 until 16) {
+                        val a = Math.toRadians(i * 22.5)
+                        val bx = center.x + bulbRingR * cos(a).toFloat()
+                        val by = center.y + bulbRingR * sin(a).toFloat()
+                        val lit = (i % 2 == 0) == onOdd
+                        drawCircle(
+                            color = if (lit) Color(0xFFFFF8CC) else Color(0xFF9C4D00),
+                            radius = if (lit) 4.2.dp.toPx() else 3.dp.toPx(),
+                            center = Offset(bx, by)
                         )
                     }
-                    drawCircle(
-                        color = LuxuryGold,
-                        radius = size.minDimension / 2f,
-                        style = Stroke(width = 8.dp.toPx())
-                    )
                 }
 
-                // Prize Emoji Labels around ring
-                val emojis = listOf("\uD83D\uDC51", "\uD83C\uDF39", "\uD83E\uDE99", "\uD83D\uDC8D", "\uD83C\uDF81", "\uD83C\uDFCE\uFE0F", "\u2B50", "\uD83D\uDC8E")
-                Box(modifier = Modifier.fillMaxSize().rotate(animatedRotation)) {
-                    emojis.forEachIndexed { i, emoji ->
-                        val angleRad = Math.toRadians((i * 45.0 - 67.5))
-                        val dx = (96.0 * kotlin.math.cos(angleRad)).dp
-                        val dy = (96.0 * kotlin.math.sin(angleRad)).dp
-                        Text(
-                            text = emoji,
-                            fontSize = 22.sp,
+                // Rotating 8-Slice Wheel + Slice Labels
+                Box(
+                    modifier = Modifier
+                        .size(258.dp)
+                        .rotate(animatedRotation),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val sweep = 360f / slices.size
+                        slices.forEachIndexed { idx, slice ->
+                            drawArc(
+                                color = slice.sliceColor,
+                                startAngle = idx * sweep - 90f,
+                                sweepAngle = sweep,
+                                useCenter = true,
+                                topLeft = Offset.Zero,
+                                size = Size(size.width, size.height)
+                            )
+                            drawArc(
+                                color = LuxuryGold,
+                                startAngle = idx * sweep - 90f,
+                                sweepAngle = sweep,
+                                useCenter = true,
+                                style = Stroke(width = 2.6.dp.toPx())
+                            )
+                        }
+                        drawCircle(
+                            color = LuxuryGold,
+                            radius = size.minDimension / 2f,
+                            style = Stroke(width = 4.dp.toPx())
+                        )
+                    }
+
+                    slices.forEachIndexed { idx, slice ->
+                        val angleDeg = idx * 45.0 - 67.5
+                        val angleRad = Math.toRadians(angleDeg)
+                        val radiusDp = 82.0
+                        val dx = (radiusDp * cos(angleRad)).dp
+                        val dy = (radiusDp * sin(angleRad)).dp
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .offset(x = dx, y = dy)
-                        )
+                                .rotate((idx * 45f) + 22.5f)
+                        ) {
+                            Text(text = slice.emoji, fontSize = 18.sp)
+                            Text(
+                                text = slice.shortLabel,
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
 
-                // Center Spin Button
+                // Center 3D Glowing Golden SPIN Dome Button
                 Box(
                     modifier = Modifier
-                        .size(84.dp)
+                        .size(82.dp)
+                        .royalNeonGlow(LuxuryGold, NeonPink, cornerRadius = 41.dp, intensity = 1.1f)
                         .clip(CircleShape)
-                        .background(GoldLinearBrush)
-                        .border(3.dp, Color(0xFFFFF4CC), CircleShape)
-                        .clickable(enabled = !isSpinning) {
-                            if (!isSpinning) {
-                                val nextIdx = Random.nextInt(prizes.size)
-                                pendingPrizeIndex = nextIdx
-                                isSpinning = true
-                                val extraSpins = 360f * 5
-                                targetRotation += extraSpins + (360f - nextIdx * 45f)
-                            }
-                        },
+                        .background(Color(0xFF7A4500))
+                        .padding(bottom = 4.dp)
+                        .clickable(enabled = !isSpinning) { startSpin() }
+                        .testTag("lucky_wheel_center_spin"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (isSpinning) "..." else "Spin",
-                        color = PrimaryDark,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 20.sp
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0xFFFFFBE0), Color(0xFFFFD36A), Color(0xFFE08B00))
+                                )
+                            )
+                            .border(2.5.dp, Color(0xFFFFF7CC), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (isSpinning) "..." else "SPIN",
+                                color = PrimaryDark,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 19.sp
+                            )
+                            if (!isSpinning) {
+                                Text(
+                                    text = if (state.luckyWheelChances > 0) "FREE" else "100\uD83E\uDE99",
+                                    color = Color(0xFF5A189A),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 9.sp
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
-            GlassCard(goldBorder = true) {
-                Text(
-                    text = if (state.luckyWheelChances > 0)
-                        "\uD83C\uDF81 Free Chances: ${state.luckyWheelChances}"
-                    else "\uD83E\uDE99 100 Coins per Spin",
-                    color = LuxuryGold,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+            Spacer(Modifier.height(10.dp))
+
+            // 3D Glowing Action Row: Big "SPIN & WIN" Gold Button + "Events" Pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GoldGradientButton(
+                    text = if (isSpinning) "Spinning..." else if (state.luckyWheelChances > 0) "Free Spin Now!" else "Spin (100 Coins)",
+                    leadingEmoji = "\uD83C\uDFB0",
+                    onClick = { startSpin() },
+                    enabled = !isSpinning,
+                    modifier = Modifier.weight(1f),
+                    testTag = "lucky_wheel_spin_button"
+                )
+                Royal3DPillButton(
+                    text = "Events",
+                    goldStyle = false,
+                    icon = Icons.Rounded.EmojiEvents,
+                    fontSizeSp = 12,
+                    onClick = onOpenEvents
                 )
             }
 
-            if (state.lastWheelPrize != null) {
-                Spacer(Modifier.height(10.dp))
-                Text("Last Won: ${state.lastWheelPrize} \u2728", color = EmeraldOnline, fontWeight = FontWeight.Bold)
-            }
+            Spacer(Modifier.height(8.dp))
 
-            Spacer(Modifier.weight(1f))
+            // 2nd Uploaded Sticker at Bottom Over Stage Podium ("Lucky Wheel - Spin & Win Exciting Rewards!")
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(PurpleNeonBrush)
-                    .border(1.dp, GoldBorderBrush, RoundedCornerShape(20.dp))
-                    .clickable(onClick = onOpenEvents)
-                    .padding(16.dp),
+                    .graphicsLayer {
+                        rotationY = stickerTilt
+                        translationY = stickerFloat * density
+                        cameraDistance = 16f * density
+                    }
+                    .clickable(enabled = !isSpinning) { startSpin() }
+                    .testTag("lucky_wheel_bottom_sticker"),
                 contentAlignment = Alignment.Center
             ) {
-                Text("\uD83C\uDFC6 Win Big Rewards • View Events", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Image(
+                    painter = painterResource(R.drawable.sticker_lucky_wheel),
+                    contentDescription = "Lucky Wheel Spin & Win Exciting Rewards",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(214.dp)
+                )
             }
         }
+    }
+
+    // Winning Celebration Dialog
+    wonSliceDialog?.let { won ->
+        AlertDialog(
+            onDismissRequest = { wonSliceDialog = null },
+            containerColor = PrimaryDark,
+            titleContentColor = LuxuryGold,
+            textContentColor = TextPrimary,
+            title = {
+                Text("\uD83C\uDF89 Royal Jackpot Win!", fontWeight = FontWeight.ExtraBold)
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(text = won.emoji, fontSize = 52.sp)
+                    Text(
+                        text = won.title,
+                        color = LuxuryGold,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 22.sp
+                    )
+                    Text(
+                        text = "+${won.coins} Coins added to your Royal Wallet!",
+                        color = EmeraldOnline,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            },
+            confirmButton = {
+                Royal3DPillButton(
+                    text = "Collect & Spin!",
+                    goldStyle = true,
+                    onClick = { wonSliceDialog = null }
+                )
+            }
+        )
+    }
+
+    if (insufficientAlert) {
+        AlertDialog(
+            onDismissRequest = { insufficientAlert = false },
+            containerColor = PrimaryDark,
+            titleContentColor = LuxuryGold,
+            textContentColor = TextPrimary,
+            title = { Text("Need More Coins") },
+            text = { Text("Free spins are used up and each spin costs 100 Coins. Claim Daily Check-in in Events or recharge coins in Wallet!") },
+            confirmButton = {
+                Royal3DPillButton(
+                    text = "Open Events",
+                    goldStyle = true,
+                    onClick = {
+                        insufficientAlert = false
+                        onOpenEvents()
+                    }
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { insufficientAlert = false }) {
+                    Text("Close", color = TextSecondary)
+                }
+            }
+        )
     }
 }
 

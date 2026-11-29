@@ -113,9 +113,28 @@ fun VoiceHubScreen(
                         )
                     }
                     IconButton(
+                        onClick = { onNavigate(Routes.LUCKY_WHEEL) },
+                        modifier = Modifier
+                            .size(42.dp)
+                            .royalNeonGlow(LuxuryGold, NeonPink, cornerRadius = 21.dp, intensity = 0.85f)
+                            .clip(CircleShape)
+                            .background(Color(0xAA291454))
+                            .border(1.2.dp, GoldBorderBrush, CircleShape)
+                            .testTag("voice_hub_game_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SportsEsports,
+                            contentDescription = "Lucky Wheel Game",
+                            tint = LuxuryGold,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    IconButton(
                         onClick = { onNavigate(Routes.SEARCH) },
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(42.dp)
+                            .royalNeonGlow(RoyalPurple, NeonPink, cornerRadius = 21.dp, intensity = 0.7f)
                             .clip(CircleShape)
                             .background(Color(0x881C1140))
                             .border(1.dp, Color(0x66FFD36A), CircleShape)
@@ -125,7 +144,7 @@ fun VoiceHubScreen(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = "Search Voice Rooms",
                             tint = LuxuryGold,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }

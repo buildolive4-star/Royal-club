@@ -358,28 +358,40 @@ fun HomeScreen(
                             }
                         }
 
-                        // Center Glassy Strip over Palace Emblem
+                        // Center 3D Glowing Lucky Spin Game Orb over Palace Emblem
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 6.dp),
+                                .padding(horizontal = 4.dp)
+                                .clickable { onNavigate(Routes.LUCKY_WHEEL) }
+                                .testTag("home_game_button"),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Spacer(Modifier.height(92.dp))
+                            Spacer(Modifier.height(44.dp))
+                            AnimatedGlowingSticker(
+                                resId = R.drawable.sticker_lucky_wheel,
+                                contentDescription = "Lucky Wheel Game",
+                                size = 66.dp,
+                                glowColor = LuxuryGold,
+                                secondaryGlow = NeonPink,
+                                tiltAmplitude = 12f,
+                                floatAmplitudeDp = 3f
+                            )
+                            Spacer(Modifier.height(2.dp))
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Color(0x88140C30))
-                                    .border(1.dp, Color(0x88FFD36A), RoundedCornerShape(16.dp))
-                                    .clickable { onNavigate(Routes.SCREEN_GALLERY) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    .royalNeonGlow(NeonPink, LuxuryGold, cornerRadius = 14.dp, intensity = 0.9f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(PurpleNeonBrush)
+                                    .border(1.dp, GoldBorderBrush, RoundedCornerShape(14.dp))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "\uD83D\uDC51 30 Screens",
+                                    text = "\uD83C\uDFAE Game",
                                     color = LuxuryGold,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     maxLines = 1
                                 )
                             }
@@ -1131,21 +1143,21 @@ fun DiscoverScreen(
                             }
                         }
                     }
-                    Surface(
-                        onClick = { onNavigate(Routes.CREATE_ROOM) },
-                        shape = RoundedCornerShape(20.dp),
-                        color = RoyalPurple,
-                        border = BorderStroke(1.dp, LuxuryGold)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Icon(Icons.Rounded.Add, null, tint = LuxuryGold, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Go Live", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-                    }
+                    Royal3DPillButton(
+                        text = "Go Live",
+                        goldStyle = false,
+                        icon = Icons.Rounded.Add,
+                        fontSizeSp = 12,
+                        onClick = { onNavigate(Routes.CREATE_ROOM) }
+                    )
+                    Royal3DPillButton(
+                        text = "Game",
+                        goldStyle = true,
+                        icon = Icons.Rounded.SportsEsports,
+                        fontSizeSp = 12,
+                        onClick = { onNavigate(Routes.LUCKY_WHEEL) },
+                        testTag = "discover_game_button"
+                    )
                 }
             }
 

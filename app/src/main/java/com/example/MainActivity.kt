@@ -263,10 +263,16 @@ fun RoyalVibeApp(vm: RoyalVibeViewModel = viewModel()) {
                 composable(Routes.PROFILE) {
                     ProfileScreen(
                         state = state,
+                        onBack = { navigateTopTab(Routes.HOME) },
                         onNavigate = { route -> navController.navigate(route) },
                         onSelectPresetAvatar = vm::selectPresetAvatar,
                         onSelectGalleryPhoto = vm::selectGalleryPhoto,
-                        onShowMessage = vm::showToast
+                        onShowMessage = vm::showToast,
+                        onLogout = {
+                            navController.navigate(Routes.LOGIN) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
                     )
                 }
 

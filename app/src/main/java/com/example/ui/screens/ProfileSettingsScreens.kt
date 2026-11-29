@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -43,16 +45,19 @@ import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.viewmodel.RoyalVibeUiState
 
-/** Screen 10 / 20: My Profile */
+/** Screen 10 / 20: Profile (Mockup Layout + Ornate Royal Vibe Frame + 3D Glowing Cards & Buttons) */
 @Composable
 fun ProfileScreen(
     state: RoyalVibeUiState,
+    onBack: () -> Unit = {},
     onNavigate: (String) -> Unit,
     onSelectPresetAvatar: (com.example.model.PresetAvatar) -> Unit,
     onSelectGalleryPhoto: (String) -> Unit,
-    onShowMessage: (String) -> Unit
+    onShowMessage: (String) -> Unit,
+    onLogout: () -> Unit = { onNavigate(Routes.LOGIN) }
 ) {
     var showAvatarSheet by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
     val galleryPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -64,130 +69,413 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 108.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Top bar with Settings & Edit & Share
+            // Top Bar: 3D Back Button | "Profile" Pill | 3D Settings Button
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { onNavigate(Routes.SETTINGS) }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = TextPrimary)
-                    }
-                    Text("My Profile", style = MaterialTheme.typography.titleLarge.copy(color = TextPrimary))
-                    IconButton(onClick = { onNavigate(Routes.EDIT_PROFILE) }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Edit Profile", tint = LuxuryGold)
-                    }
-                }
-            }
-
-            // Golden Laurel Avatar & Badges
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
                     Box(
-                        modifier = Modifier.clickable { showAvatarSheet = true }
+                        modifier = Modifier
+                            .size(44.dp)
+                            .royalNeonGlow(NeonPink, RoyalPurple, cornerRadius = 22.dp, intensity = 0.85f)
+                            .clip(CircleShape)
+                            .background(Brush.verticalGradient(listOf(Color(0xFF5A25C2), Color(0xFF1F0A4A))))
+                            .border(1.3.dp, GoldBorderBrush, CircleShape)
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center
                     ) {
-                        RoyalAvatar(
-                            avatarRes = state.user.avatarRes,
-                            customPhotoUri = state.user.customPhotoUri,
-                            size = 102.dp,
-                            frameColor = LuxuryGold,
-                            hasRoyalWreath = true,
-                            vipLabel = "VIP ${state.user.vipLevel}"
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text("${state.user.username} \u2728", style = MaterialTheme.typography.headlineMedium.copy(color = TextPrimary))
-                    Text("ID: ${state.user.userId}  •  ${state.user.country}", color = TextSecondary, fontSize = 13.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BadgeChip("Lv.${state.user.level}", brush = PurpleNeonBrush)
-                        BadgeChip("VIP${state.user.vipLevel}", brush = GoldLinearBrush, textColor = PrimaryDark)
-                        BadgeChip("SVIP${state.user.svipLevel}", brush = Brush.horizontalGradient(listOf(NeonPink, RoyalPurple)))
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(state.user.bio, color = TextSecondary, fontSize = 13.sp)
-                }
-            }
 
-            // Followers / Following / Gifts Row
-            item {
-                GlassCard(goldBorder = true) {
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                            .royalNeonGlow(RoyalPurple, NeonPink, cornerRadius = 20.dp, intensity = 0.7f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xDD2E1463), Color(0xEE13082C))))
+                            .border(1.2.dp, GoldBorderBrush, RoundedCornerShape(20.dp))
+                            .padding(horizontal = 24.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        ProfileStat("%,d".format(state.user.followers), "Followers") { onNavigate(Routes.FRIENDS) }
-                        ProfileStat("%,d".format(state.user.following), "Following") { onNavigate(Routes.FRIENDS) }
-                        ProfileStat("%,d".format(state.user.giftsReceived), "Gifts") { onNavigate(Routes.GIFT_CENTER) }
+                        Text(
+                            text = "Profile",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .royalNeonGlow(NeonPink, RoyalPurple, cornerRadius = 22.dp, intensity = 0.85f)
+                            .clip(CircleShape)
+                            .background(Brush.verticalGradient(listOf(Color(0xFF5A25C2), Color(0xFF1F0A4A))))
+                            .border(1.3.dp, GoldBorderBrush, CircleShape)
+                            .clickable { onNavigate(Routes.SETTINGS) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Settings",
+                            tint = LuxuryGold
+                        )
                     }
                 }
             }
 
-            // My Family Card
+            // Hero Section: Left Ornate Royal Frame Avatar + Camera Badge | Right Brand + Username + Lv + VIP Badge
             item {
-                GlassCard(
-                    goldBorder = true,
-                    onClick = { onNavigate(Routes.FAMILY) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Left: Profile Photo inside 2nd Uploaded Ornate Frame + Camera Picker Orb
+                    Box(
+                        modifier = Modifier
+                            .clickable { showAvatarSheet = true }
+                    ) {
+                        RoyalProfileFrameAvatar(
+                            avatarRes = state.user.avatarRes,
+                            customPhotoUri = state.user.customPhotoUri,
+                            frameWidth = 152.dp,
+                            contentDescription = state.user.username
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = (-6).dp, y = (-32).dp)
+                                .size(34.dp)
+                                .royalNeonGlow(NeonPink, LuxuryGold, cornerRadius = 17.dp, intensity = 0.95f)
+                                .clip(CircleShape)
+                                .background(PurpleNeonBrush)
+                                .border(1.5.dp, LuxuryGold, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PhotoCamera,
+                                contentDescription = "Change Profile Photo",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.width(10.dp))
+
+                    // Right: Royal Vibe Crown Header + User Name + Lv + VIP Shield
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.img_crown_sticker),
+                                contentDescription = null,
+                                modifier = Modifier.size(26.dp)
+                            )
+                            Text(
+                                text = "ROYAL VIBE",
+                                color = LuxuryGold,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.sp
+                            )
+                            Text(
+                                text = "— ORIGINALS —",
+                                color = Color(0xFFE5DBFF),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.8.sp
+                            )
+                        }
+
+                        Spacer(Modifier.height(2.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "${state.user.username} \uD83D\uDC51",
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 15.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                // Lv.12 Glowing Pill + Edit Trigger
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .royalNeonGlow(RoyalPurple, NeonPink, cornerRadius = 14.dp, intensity = 0.7f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(Brush.horizontalGradient(listOf(Color(0xFF471894), Color(0xFF210B47))))
+                                            .border(1.dp, NeonPink, RoundedCornerShape(14.dp))
+                                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.Star, null, tint = LuxuryGold, modifier = Modifier.size(13.dp))
+                                        Spacer(Modifier.width(3.dp))
+                                        Text(
+                                            text = "Lv.${state.user.level}",
+                                            color = Color.White,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xAA291454))
+                                            .border(0.8.dp, GlassBorderGold, RoundedCornerShape(10.dp))
+                                            .clickable { onNavigate(Routes.EDIT_PROFILE) }
+                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                    ) {
+                                        Text("Edit", color = LuxuryGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+
+                                Text(
+                                    text = state.user.bio.ifBlank { "Royal Vibe Lover ❤️" },
+                                    color = Color(0xFFE7DEFF),
+                                    fontSize = 11.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            Spacer(Modifier.width(4.dp))
+
+                            // Right VIP5 Wreath Badge
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { onNavigate(Routes.VIP_CENTER) }
+                                    .padding(2.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(60.dp)
+                                        .royalNeonGlow(LuxuryGold, Color(0xFFFF8800), cornerRadius = 30.dp, intensity = 0.95f)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.radialGradient(listOf(Color(0xFF6A29C7), Color(0xFF240B4D)))
+                                        )
+                                        .border(2.dp, GoldLinearBrush, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("\uD83D\uDC51", fontSize = 13.sp)
+                                        Text(
+                                            text = "VIP${state.user.vipLevel}",
+                                            color = LuxuryGold,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.sp
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(GoldLinearBrush)
+                                        .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                                ) {
+                                    Text(
+                                        text = "Premium Member",
+                                        color = PrimaryDark,
+                                        fontSize = 7.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4-Column Stats Bar: Points | Followers | Following | Gifts (matching 1st image)
+            item {
+                GlassCard(goldBorder = true, cornerRadius = 20.dp) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(PurpleNeonBrush)
-                            .padding(14.dp),
+                            .padding(vertical = 11.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("\uD83D\uDC51", fontSize = 32.sp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(state.user.familyName, color = LuxuryGold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text("Together Forever \u2764\uFE0F • ID: ${state.user.familyId}", color = Color.White, fontSize = 12.sp)
+                        ProfileStatColumn(
+                            icon = Icons.Rounded.PlayArrow,
+                            iconTint = LuxuryGold,
+                            value = "%,d".format(state.wallet.totalCoins),
+                            label = "Points",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigate(Routes.RANKING) }
+                        )
+                        StatsGoldDivider()
+                        ProfileStatColumn(
+                            icon = Icons.Rounded.Star,
+                            iconTint = LuxuryGold,
+                            value = "%,d".format(state.user.followers),
+                            label = "Followers",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigate(Routes.FRIENDS) }
+                        )
+                        StatsGoldDivider()
+                        ProfileStatColumn(
+                            icon = Icons.Rounded.Groups,
+                            iconTint = Color(0xFFE9DBFF),
+                            value = "%,d".format(state.user.following),
+                            label = "Following",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigate(Routes.FRIENDS) }
+                        )
+                        StatsGoldDivider()
+                        ProfileStatColumn(
+                            icon = Icons.Rounded.CardGiftcard,
+                            iconTint = LuxuryGold,
+                            value = "%,d".format(state.user.giftsReceived),
+                            label = "Gifts",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigate(Routes.GIFT_CENTER) }
+                        )
+                    }
+                }
+            }
+
+            // Menu Item 1: My Membership + Glowing Upgrade Pill
+            item {
+                ProfileMenuRowCard(
+                    icon = Icons.Rounded.WorkspacePremium,
+                    iconTint = LuxuryGold,
+                    title = "My Membership",
+                    subtitle = "VIP${state.user.vipLevel} - Premium Member",
+                    subtitleColor = LuxuryGold,
+                    onClick = { onNavigate(Routes.VIP_CENTER) },
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Royal3DPillButton(
+                                text = "Upgrade",
+                                goldStyle = true,
+                                fontSizeSp = 11,
+                                onClick = { onNavigate(Routes.VIP_CENTER) }
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = Color.White)
                         }
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = LuxuryGold)
                     }
-                }
+                )
             }
 
-            // Quick Action Tiles Grid (matching all screens!)
+            // Menu Item 2: My Favourite
             item {
-                Text("Royal Features", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Spacer(Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ProfileTile("Wallet", Icons.Rounded.AccountBalanceWallet, Modifier.weight(1f)) { onNavigate(Routes.WALLET) }
-                        ProfileTile("VIP Center", Icons.Rounded.WorkspacePremium, Modifier.weight(1f)) { onNavigate(Routes.VIP_CENTER) }
-                        ProfileTile("Friends", Icons.Rounded.People, Modifier.weight(1f)) { onNavigate(Routes.FRIENDS) }
-                        ProfileTile("Tasks", Icons.Rounded.Checklist, Modifier.weight(1f)) { onNavigate(Routes.TASK_CENTER) }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ProfileTile("My Rooms", Icons.Rounded.MeetingRoom, Modifier.weight(1f)) { onNavigate(Routes.ROOM_MANAGEMENT) }
-                        ProfileTile("Badges", Icons.Rounded.MilitaryTech, Modifier.weight(1f)) { onNavigate(Routes.ACHIEVEMENTS) }
-                        ProfileTile("Wheel", Icons.Rounded.Casino, Modifier.weight(1f)) { onNavigate(Routes.LUCKY_WHEEL) }
-                        ProfileTile("30 Pages", Icons.Rounded.Apps, Modifier.weight(1f)) { onNavigate(Routes.SCREEN_GALLERY) }
-                    }
-                }
+                ProfileMenuRowCard(
+                    icon = Icons.Rounded.Favorite,
+                    iconTint = NeonPink,
+                    title = "My Favourite",
+                    subtitle = "Your favourite rooms & friends",
+                    onClick = { onNavigate(Routes.FRIENDS) }
+                )
             }
 
-            // Share Profile CTA
+            // Menu Item 3: Room History
             item {
-                OutlinedButton(
-                    onClick = { onShowMessage("Profile link royalvibe.app/u/${state.user.userId} copied!") },
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, GlassBorderGold),
-                    modifier = Modifier.fillMaxWidth()
+                ProfileMenuRowCard(
+                    icon = Icons.Rounded.Schedule,
+                    iconTint = Color(0xFFE6D4FF),
+                    title = "Room History",
+                    subtitle = "Recently visited voice rooms",
+                    onClick = { onNavigate(Routes.ROOM_MANAGEMENT) }
+                )
+            }
+
+            // Menu Item 4: My Wallet
+            item {
+                ProfileMenuRowCard(
+                    icon = Icons.Rounded.AccountBalanceWallet,
+                    iconTint = LuxuryGold,
+                    title = "My Wallet",
+                    subtitle = "Balance: \uD83E\uDE99 %,d Coins".format(state.wallet.totalCoins),
+                    subtitleColor = LuxuryGold,
+                    onClick = { onNavigate(Routes.WALLET) }
+                )
+            }
+
+            // Menu Item 5: Help & Support
+            item {
+                ProfileMenuRowCard(
+                    icon = Icons.Rounded.HeadsetMic,
+                    iconTint = Color(0xFFE6D4FF),
+                    title = "Help & Support",
+                    subtitle = "Get help anytime",
+                    onClick = { onNavigate(Routes.HELP_SUPPORT) }
+                )
+            }
+
+            // Menu Item 6: About Royal Vibe
+            item {
+                ProfileMenuRowCard(
+                    icon = Icons.Rounded.Info,
+                    iconTint = Color(0xFFE6D4FF),
+                    title = "About Royal Vibe",
+                    subtitle = "Version 1.0.0",
+                    onClick = { showAboutDialog = true }
+                )
+            }
+
+            // Quick Utility Strip: Family, Wheel, Badges, Share (keeps deep features 1-tap away!)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.Share, null, tint = LuxuryGold, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Share Royal Profile", color = LuxuryGold)
+                    ProfileMiniAction("Family", Icons.Rounded.Castle, Modifier.weight(1f)) { onNavigate(Routes.FAMILY) }
+                    ProfileMiniAction("Game", Icons.Rounded.SportsEsports, Modifier.weight(1f)) { onNavigate(Routes.LUCKY_WHEEL) }
+                    ProfileMiniAction("Badges", Icons.Rounded.MilitaryTech, Modifier.weight(1f)) { onNavigate(Routes.ACHIEVEMENTS) }
+                    ProfileMiniAction("Share", Icons.Rounded.Share, Modifier.weight(1f)) {
+                        onShowMessage("Profile link royalvibe.app/u/${state.user.userId} copied!")
+                    }
                 }
+            }
+
+            // Bottom Full-Width 3D Glowing Purple Logout Button (matching 1st image)
+            item {
+                Spacer(Modifier.height(2.dp))
+                PurpleNeonButton(
+                    text = "Logout",
+                    icon = Icons.AutoMirrored.Rounded.Logout,
+                    onClick = onLogout,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "profile_logout_button"
+                )
             }
         }
     }
@@ -203,19 +491,152 @@ fun ProfileScreen(
             onDismiss = { showAvatarSheet = false }
         )
     }
+
+    if (showAboutDialog) {
+        AlertDialog(
+            onDismissRequest = { showAboutDialog = false },
+            containerColor = PrimaryDark,
+            titleContentColor = LuxuryGold,
+            textContentColor = TextPrimary,
+            title = { Text("\uD83D\uDC51 About Royal Vibe") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Royal Vibe Originals — Version 1.0.0", fontWeight = FontWeight.Bold)
+                    Text("Live voice party rooms, 3D luxury gifts, VIP clubs, and royal rankings.", color = TextSecondary, fontSize = 13.sp)
+                    Text("User ID: ${state.user.userId} • ${state.user.country}", color = LuxuryGold, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                Royal3DPillButton(
+                    text = "30 Screens",
+                    goldStyle = true,
+                    onClick = {
+                        showAboutDialog = false
+                        onNavigate(Routes.SCREEN_GALLERY)
+                    }
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showAboutDialog = false }) {
+                    Text("Close", color = TextSecondary)
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun ProfileStat(value: String, label: String, onClick: () -> Unit) {
+private fun StatsGoldDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(34.dp)
+            .background(
+                Brush.verticalGradient(listOf(Color.Transparent, LuxuryGold.copy(alpha = 0.7f), Color.Transparent))
+            )
+    )
+}
+
+@Composable
+private fun ProfileStatColumn(
+    icon: ImageVector,
+    iconTint: Color,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(vertical = 3.dp)
     ) {
-        Text(value, color = LuxuryGold, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-        Text(label, color = TextSecondary, fontSize = 12.sp)
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(value, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1)
+        Text(label, color = Color(0xFFD9CFFF), fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ProfileMenuRowCard(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    subtitleColor: Color = Color(0xFFD2C7F5),
+    onClick: () -> Unit,
+    trailingContent: (@Composable () -> Unit)? = null
+) {
+    GlassCard(
+        goldBorder = true,
+        cornerRadius = 24.dp,
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .royalNeonGlow(iconTint, RoyalPurple, cornerRadius = 19.dp, intensity = 0.6f)
+                    .clip(CircleShape)
+                    .background(Color(0xBB261052))
+                    .border(1.dp, iconTint.copy(alpha = 0.6f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = title, tint = iconTint, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = subtitle,
+                    color = subtitleColor,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (trailingContent != null) {
+                trailingContent()
+            } else {
+                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileMiniAction(
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    GlassCard(modifier = modifier, cornerRadius = 16.dp, onClick = onClick) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(icon, contentDescription = label, tint = LuxuryGold, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.height(2.dp))
+            Text(label, color = TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }
 
