@@ -68,7 +68,9 @@ fun RoyalVibeApp(vm: RoyalVibeViewModel = viewModel()) {
         Routes.DISCOVER,
         Routes.GIFT_CENTER,
         Routes.VOICE_HUB,
-        Routes.PROFILE
+        Routes.PROFILE,
+        Routes.WALLET,
+        Routes.SETTINGS
     )
 
     val unreadMessages = remember(state.conversations) {
@@ -347,7 +349,9 @@ fun RoyalVibeApp(vm: RoyalVibeViewModel = viewModel()) {
                         onBack = { navController.popBackStack() },
                         onOpenRecharge = { navController.navigate(Routes.RECHARGE) },
                         onRequestWithdrawal = vm::requestWithdrawal,
-                        onShowMessage = vm::showToast
+                        onShowMessage = vm::showToast,
+                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenExplore = { navController.navigate(Routes.LUCKY_WHEEL) }
                     )
                 }
 
@@ -360,7 +364,8 @@ fun RoyalVibeApp(vm: RoyalVibeViewModel = viewModel()) {
                         onSimulateAutoApprove = vm::simulateAutoApprovePayment,
                         onApprovePayment = vm::approvePaymentRequest,
                         onRejectPayment = vm::rejectPaymentRequest,
-                        onDismissApprovalSheet = vm::dismissActivePaymentSheet
+                        onDismissApprovalSheet = vm::dismissActivePaymentSheet,
+                        onOpenHome = { navigateTopTab(Routes.HOME) }
                     )
                 }
 

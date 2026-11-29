@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -479,7 +480,7 @@ fun FamilyScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FamilyTile("Members", Icons.Rounded.Groups, Modifier.weight(1f)) { onShowMessage("128 active Royal Family members") }
-                    FamilyTile("Chat", Icons.Rounded.Chat, Modifier.weight(1f)) { onOpenFamilyChat() }
+                    FamilyTile("Chat", Icons.AutoMirrored.Rounded.Chat, Modifier.weight(1f)) { onOpenFamilyChat() }
                     FamilyTile("Invite", Icons.Rounded.PersonAdd, Modifier.weight(1f)) { onShowMessage("Family invite code ROYAL6666 copied!") }
                     FamilyTile("Settings", Icons.Rounded.Settings, Modifier.weight(1f)) { onShowMessage("Family notifications enabled") }
                 }

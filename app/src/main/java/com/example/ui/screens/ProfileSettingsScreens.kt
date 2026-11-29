@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,17 +23,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -833,7 +839,7 @@ fun EditProfileScreen(
     }
 }
 
-/** Screen 19: Settings */
+/** Screen 19: Settings (3D Glowing Gold-Bordered Capsule List) */
 @Composable
 fun SettingsScreen(
     state: RoyalVibeUiState,
@@ -846,68 +852,139 @@ fun SettingsScreen(
     onLogout: () -> Unit
 ) {
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showDownloadDialog by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
+    var showLogoutConfirm by remember { mutableStateOf(false) }
+    var wifiOnlyDownloads by remember { mutableStateOf(true) }
+    var downloadQuality by remember { mutableStateOf("HD 1080p") }
 
-    RoyalBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-        ) {
-            RoyalTopBar(title = "Settings", onBack = onBack)
+    val unreadNotifications = remember(state.notifications) {
+        state.notifications.count { it.isUnread }
+    }
+
+    RoyalBackground(showPalaceGlow = true) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            RoyalVibeMemberTopBar(
+                onBack = onBack,
+                rightIcon = Icons.Rounded.Notifications,
+                rightContentDescription = "Notifications",
+                onRightClick = { onNavigate(Routes.NOTIFICATIONS) },
+                badgeCount = unreadNotifications
+            )
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 108.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                // Ornate Laurel Settings Header Pill
                 item {
-                    GlassCard {
-                        Column {
-                            SettingsNavRow("Account Settings", Icons.Rounded.ManageAccounts) { onNavigate(Routes.EDIT_PROFILE) }
-                            HorizontalDivider(color = Color(0x22FFFFFF))
-                            SettingsNavRow("Privacy Settings", Icons.Rounded.Lock) { onNavigate(Routes.PRIVACY_SETTINGS) }
-                            HorizontalDivider(color = Color(0x22FFFFFF))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.NotificationsActive, null, tint = LuxuryGold)
-                                Spacer(Modifier.width(12.dp))
-                                Text("Notification Settings", color = TextPrimary, modifier = Modifier.weight(1f))
-                                Switch(
-                                    checked = state.settings.pushNotifications,
-                                    onCheckedChange = onTogglePush
-                                )
-                            }
-                            HorizontalDivider(color = Color(0x22FFFFFF))
-                            SettingsNavRow("Language (${state.settings.language})", Icons.Rounded.Language) { showLanguageDialog = true }
-                            HorizontalDivider(color = Color(0x22FFFFFF))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.DarkMode, null, tint = LuxuryGold)
-                                Spacer(Modifier.width(12.dp))
-                                Text("Royal Amethyst Glow", color = TextPrimary, modifier = Modifier.weight(1f))
-                                Switch(
-                                    checked = state.settings.royalAmethystMode,
-                                    onCheckedChange = onToggleTheme
-                                )
-                            }
-                            HorizontalDivider(color = Color(0x22FFFFFF))
-                            SettingsNavRow("Help & Support", Icons.Rounded.SupportAgent) { onNavigate(Routes.HELP_SUPPORT) }
-                            HorizontalDivider(color = Color(0x22FFFFFF))
-                            SettingsNavRow("Report & Block", Icons.Rounded.GppMaybe) { onNavigate(Routes.REPORT_BLOCK) }
-                            HorizontalDivider(color = Color(0x22FFFFFF))
-                            SettingsNavRow("Clear Cache (${state.settings.cacheSizeMb})", Icons.Rounded.CleaningServices) { onClearCache() }
-                            HorizontalDivider(color = Color(0x22FFFFFF))
-                            SettingsNavRow("Log Out", Icons.Rounded.Logout, textColor = DangerRed) { onLogout() }
-                        }
-                    }
+                    SettingsLaurelHeader()
+                }
+
+                // 1. Account Settings
+                item {
+                    Settings3DCapsuleCard(
+                        title = "Account Settings",
+                        subtitle = "Update your profile information",
+                        icon = Icons.Rounded.Groups,
+                        onClick = { onNavigate(Routes.EDIT_PROFILE) }
+                    )
+                }
+
+                // 2. Privacy Settings
+                item {
+                    Settings3DCapsuleCard(
+                        title = "Privacy Settings",
+                        subtitle = "Manage your privacy and data",
+                        icon = Icons.Rounded.Lock,
+                        onClick = { onNavigate(Routes.PRIVACY_SETTINGS) }
+                    )
+                }
+
+                // 3. Notification Settings
+                item {
+                    Settings3DCapsuleToggleCard(
+                        title = "Notification Settings",
+                        subtitle = "Control your notifications",
+                        icon = Icons.Rounded.Notifications,
+                        checked = state.settings.pushNotifications,
+                        onCheckedChange = onTogglePush
+                    )
+                }
+
+                // 4. Language
+                item {
+                    Settings3DCapsuleCard(
+                        title = "Language",
+                        subtitle = null,
+                        trailingText = state.settings.language,
+                        icon = Icons.Rounded.Language,
+                        onClick = { showLanguageDialog = true }
+                    )
+                }
+
+                // 5. Dark Mode
+                item {
+                    Settings3DCapsuleToggleCard(
+                        title = "Dark Mode",
+                        subtitle = null,
+                        icon = Icons.Rounded.DarkMode,
+                        checked = state.settings.royalAmethystMode,
+                        onCheckedChange = onToggleTheme
+                    )
+                }
+
+                // 6. Download Settings
+                item {
+                    Settings3DCapsuleCard(
+                        title = "Download Settings",
+                        subtitle = "Manage video download options",
+                        icon = Icons.Rounded.DownloadForOffline,
+                        onClick = { showDownloadDialog = true }
+                    )
+                }
+
+                // 7. Clear Cache
+                item {
+                    Settings3DCapsuleCard(
+                        title = "Clear Cache",
+                        subtitle = null,
+                        trailingText = state.settings.cacheSizeMb,
+                        icon = Icons.Rounded.DeleteOutline,
+                        onClick = onClearCache
+                    )
+                }
+
+                // 8. Help & Support
+                item {
+                    Settings3DCapsuleCard(
+                        title = "Help & Support",
+                        subtitle = "Get help and contact us",
+                        icon = Icons.Rounded.HeadsetMic,
+                        onClick = { onNavigate(Routes.HELP_SUPPORT) }
+                    )
+                }
+
+                // 9. About Royal Vibe
+                item {
+                    Settings3DCapsuleCard(
+                        title = "About Royal Vibe",
+                        subtitle = "App version, terms and policies",
+                        icon = Icons.Rounded.Info,
+                        onClick = { showAboutDialog = true }
+                    )
+                }
+
+                // 10. Log Out
+                item {
+                    Settings3DCapsuleCard(
+                        title = "Log Out",
+                        subtitle = "Sign out from your account",
+                        icon = Icons.AutoMirrored.Rounded.Logout,
+                        isDestructive = true,
+                        onClick = { showLogoutConfirm = true }
+                    )
                 }
             }
         }
@@ -929,13 +1006,356 @@ fun SettingsScreen(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(lang, color = TextPrimary)
+                            Text(
+                                text = lang,
+                                color = if (state.settings.language == lang) LuxuryGold else TextPrimary,
+                                fontWeight = if (state.settings.language == lang) FontWeight.Bold else FontWeight.Normal
+                            )
                         }
                     }
                 }
             },
-            confirmButton = {}
+            confirmButton = {
+                TextButton(onClick = { showLanguageDialog = false }) {
+                    Text("Close", color = TextSecondary)
+                }
+            }
         )
+    }
+
+    if (showDownloadDialog) {
+        AlertDialog(
+            onDismissRequest = { showDownloadDialog = false },
+            containerColor = PrimaryDark,
+            titleContentColor = LuxuryGold,
+            textContentColor = TextPrimary,
+            title = { Text("Download Settings") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Wi-Fi Only Downloads", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Text("Save mobile data for room audio", color = TextSecondary, fontSize = 11.sp)
+                        }
+                        Switch(
+                            checked = wifiOnlyDownloads,
+                            onCheckedChange = { wifiOnlyDownloads = it }
+                        )
+                    }
+                    Text("Default Video Quality", color = LuxuryGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    listOf("HD 1080p", "Standard 720p", "Data Saver").forEach { quality ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (downloadQuality == quality) Color(0x447038DB) else Color.Transparent)
+                                .clickable { downloadQuality = quality }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = downloadQuality == quality,
+                                onClick = { downloadQuality = quality }
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(quality, color = TextPrimary)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                GoldGradientButton(
+                    text = "Save",
+                    onClick = { showDownloadDialog = false }
+                )
+            }
+        )
+    }
+
+    if (showAboutDialog) {
+        AlertDialog(
+            onDismissRequest = { showAboutDialog = false },
+            containerColor = PrimaryDark,
+            titleContentColor = LuxuryGold,
+            textContentColor = TextPrimary,
+            title = { Text("About Royal Vibe") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Royal Vibe — Premium Voice & Party Community", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("Version 1.0.0 (Build 2026)", color = LuxuryGold, fontSize = 13.sp)
+                    Text("18+ Verified Community • Encrypted Messaging • 24x7 Moderation & Safety Tools.", color = TextSecondary, fontSize = 12.sp)
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(
+                        onClick = {
+                            showAboutDialog = false
+                            onNavigate(Routes.REPORT_BLOCK)
+                        }
+                    ) {
+                        Text("Open Community Safety & Block List >", color = LuxuryGold, fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAboutDialog = false }) {
+                    Text("OK", color = LuxuryGold, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            containerColor = PrimaryDark,
+            titleContentColor = DangerRed,
+            textContentColor = TextPrimary,
+            title = { Text("Log Out") },
+            text = { Text("Are you sure you want to sign out of your Royal Vibe account?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLogoutConfirm = false
+                    onLogout()
+                }) {
+                    Text("Log Out", color = DangerRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirm = false }) {
+                    Text("Cancel", color = TextSecondary)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SettingsLaurelHeader() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            // Left Gold Laurel Leaf Branch
+            Canvas(modifier = Modifier.size(34.dp, 40.dp)) {
+                val w = size.width
+                val h = size.height
+                for (i in 0..4) {
+                    val y = h * (0.82f - i * 0.16f)
+                    val x = w * (0.72f - i * 0.08f)
+                    val path = Path().apply {
+                        moveTo(x, y)
+                        quadraticTo(x - 12.dp.toPx(), y - 6.dp.toPx(), x - 10.dp.toPx(), y - 12.dp.toPx())
+                        quadraticTo(x - 1.dp.toPx(), y - 8.dp.toPx(), x, y)
+                    }
+                    drawPath(path, brush = GoldLinearBrush)
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            Row(
+                modifier = Modifier
+                    .royalNeonGlow(LuxuryGold, NeonPink, 26.dp, 0.72f)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(
+                        Brush.horizontalGradient(listOf(Color(0xEE351272), Color(0xEE6D25C9), Color(0xEE351272)))
+                    )
+                    .border(1.5.dp, GoldBorderBrush, RoundedCornerShape(26.dp))
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = null,
+                    tint = LuxuryGold,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = "Settings",
+                    color = Color.White,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontStyle = FontStyle.Italic
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            // Right Gold Laurel Leaf Branch
+            Canvas(modifier = Modifier.size(34.dp, 40.dp)) {
+                val w = size.width
+                val h = size.height
+                for (i in 0..4) {
+                    val y = h * (0.82f - i * 0.16f)
+                    val x = w * (0.28f + i * 0.08f)
+                    val path = Path().apply {
+                        moveTo(x, y)
+                        quadraticTo(x + 12.dp.toPx(), y - 6.dp.toPx(), x + 10.dp.toPx(), y - 12.dp.toPx())
+                        quadraticTo(x + 1.dp.toPx(), y - 8.dp.toPx(), x, y)
+                    }
+                    drawPath(path, brush = GoldLinearBrush)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Settings3DCapsuleCard(
+    title: String,
+    subtitle: String?,
+    icon: ImageVector,
+    trailingText: String? = null,
+    isDestructive: Boolean = false,
+    onClick: () -> Unit
+) {
+    val accent = if (isDestructive) DangerRed else LuxuryGold
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .royalNeonGlow(
+                glowColor = if (isDestructive) DangerRed else RoyalPurple,
+                secondaryColor = if (isDestructive) NeonPink else LuxuryGold,
+                cornerRadius = 26.dp,
+                intensity = 0.62f
+            )
+            .clip(RoundedCornerShape(26.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xE02A0E5C), Color(0xEC46188E), Color(0xE0260C54))
+                )
+            )
+            .border(1.4.dp, GoldBorderBrush, RoundedCornerShape(26.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(listOf(Color(0xFF6B28C9), Color(0xFF280954)))
+                    )
+                    .border(1.4.dp, if (isDestructive) Brush.linearGradient(listOf(DangerRed, LuxuryGold)) else GoldBorderBrush, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = if (isDestructive) Color(0xFFFF4D6D) else Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        color = Color(0xFFD2C4F6),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (trailingText != null) {
+                Text(
+                    text = trailingText,
+                    color = Color(0xFFE7DAFF),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = Color(0xFFFFE58F),
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun Settings3DCapsuleToggleCard(
+    title: String,
+    subtitle: String?,
+    icon: ImageVector,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .royalNeonGlow(RoyalPurple, LuxuryGold, 26.dp, 0.62f)
+            .clip(RoundedCornerShape(26.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xE02A0E5C), Color(0xEC46188E), Color(0xE0260C54))
+                )
+            )
+            .border(1.4.dp, GoldBorderBrush, RoundedCornerShape(26.dp))
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(listOf(Color(0xFF6B28C9), Color(0xFF280954)))
+                    )
+                    .border(1.4.dp, GoldBorderBrush, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = LuxuryGold, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        color = Color(0xFFD2C4F6),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Color(0xFF9C37FF),
+                    uncheckedThumbColor = Color(0xFFD0C4F0),
+                    uncheckedTrackColor = Color(0xFF2A1456),
+                    checkedBorderColor = LuxuryGold,
+                    uncheckedBorderColor = GlassBorderPurple
+                )
+            )
+        }
     }
 }
 
@@ -1113,7 +1533,7 @@ fun HelpSupportScreen(
                                 "Contact Us" to Icons.Rounded.Email,
                                 "Live Chat" to Icons.Rounded.SupportAgent,
                                 "Report a Problem" to Icons.Rounded.BugReport,
-                                "App Guide" to Icons.Rounded.MenuBook,
+                                "App Guide" to Icons.AutoMirrored.Rounded.MenuBook,
                                 "Terms & Conditions" to Icons.Rounded.Description
                             ).forEachIndexed { idx, (label, icon) ->
                                 if (idx > 0) HorizontalDivider(color = Color(0x22FFFFFF))
@@ -1128,7 +1548,7 @@ fun HelpSupportScreen(
 
             PurpleNeonButton(
                 text = "Chat Now",
-                icon = Icons.Rounded.Send,
+                icon = Icons.AutoMirrored.Rounded.Send,
                 onClick = { onShowMessage("Connected to Royal Vibe 24x7 Support!") },
                 modifier = Modifier
                     .fillMaxWidth()

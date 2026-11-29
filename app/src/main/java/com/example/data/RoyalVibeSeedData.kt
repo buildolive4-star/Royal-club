@@ -277,12 +277,12 @@ object RoyalVibeSeedData {
     )
 
     val coinPackages: List<CoinPackage> = listOf(
-        CoinPackage("p1", 500, 49, 50),
-        CoinPackage("p2", 1000, 99, 100),
-        CoinPackage("p3", 2500, 249, 250, "Most Popular"),
-        CoinPackage("p4", 5000, 499, 500),
-        CoinPackage("p5", 10000, 999, 1000),
-        CoinPackage("p6", 25000, 2499, 2500, "Best Value")
+        CoinPackage("p1", 50, 50, 5),
+        CoinPackage("p2", 100, 100, 20, "Most Popular"),
+        CoinPackage("p3", 250, 250, 50),
+        CoinPackage("p4", 500, 500, 100),
+        CoinPackage("p5", 1000, 1000, 250),
+        CoinPackage("p6", 2000, 2000, 500)
     )
 
     val initialTasks: List<MissionTask> = listOf(
