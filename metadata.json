@@ -1,0 +1,6 @@
+{
+  "name": "Royal Vibe",
+  "description": "Premium Voice Chat, Social Entertainment & Live Gifting Application",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
